@@ -9,83 +9,104 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#E7EAF4] px-5 pb-20 pt-32 text-ink sm:px-10"
+      className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#E7EAF4] px-5 pb-20 pt-24 text-ink sm:px-10 sm:pt-20"
     >
       <Aurora />
       <HeroScatter />
 
-      <div className="relative mx-auto flex max-w-6xl flex-col gap-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs uppercase tracking-[0.2em] text-ink-soft">
-          <span className="tick pl-3">&nbsp;Builder &amp; CS student</span>
-          <span>( 2026 )</span>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.1 }}
-        >
-          <MixerPanel />
-        </motion.div>
-
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
-          <motion.h1
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
-            className="font-display text-[14vw] font-black uppercase leading-[0.88] tracking-tight sm:text-7xl lg:text-8xl"
-          >
-            Pick the
-            <br />
-            problem.
-            <br />
-            <span className="inline-flex items-center gap-3">
-              Ship it.
-              <span className="font-display text-2xl font-extrabold text-ink-soft sm:text-4xl">
-                ✺
+      <div className="relative mx-auto flex max-w-6xl flex-col gap-4">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr] lg:items-center">
+          <div>
+            <motion.h1
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, ease: "easeOut" }}
+              className="font-display text-[14vw] font-black uppercase leading-[0.88] tracking-tight sm:text-7xl lg:text-8xl"
+            >
+              Pick the
+              <br />
+              problem.
+              <br />
+              <span className="inline-flex items-center gap-3">
+                Ship it.
+                <span className="font-display text-2xl font-extrabold text-ink-soft sm:text-4xl">
+                  ✺
+                </span>
               </span>
-            </span>
-          </motion.h1>
+            </motion.h1>
 
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
-            className="flex flex-col gap-6"
-          >
-            <p className="max-w-sm text-sm leading-relaxed text-ink-soft sm:text-base">
-              I&rsquo;m Shikhar — B.Tech CSE at Bennett University. I build
-              computer-vision, ML, and full-stack products end to end: data,
-              model, interface, deploy. { "{ "}mostly shipped, occasionally still cooking
-              {" }" }.
-            </p>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5, delay: 0.5 }}
+              className="mt-4 flex items-center gap-1.5"
+            >
+              <span className="h-1 w-10 rounded-full bg-ink" />
+              <span className="h-px w-28 max-w-[30vw] bg-ink/20" />
+            </motion.div>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="#work"
-                className="rounded-full bg-ink px-6 py-3 text-xs font-bold uppercase tracking-wide text-cream transition hover:-translate-y-0.5 hover:shadow-lg"
+          <div className="flex justify-center lg:justify-end lg:self-start lg:-translate-x-16 lg:-translate-y-4">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.1 }}
+              className="relative mt-10 w-fit sm:mt-12"
+            >
+              <MixerPanel />
+
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.9 }}
+                className="pointer-events-none absolute -top-8 left-7 z-10 sm:-top-9 sm:left-9"
               >
-                View my work
-              </a>
-              <a
-                href="/resume.pdf"
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-full border border-ink/25 px-6 py-3 text-xs font-bold uppercase tracking-wide text-ink transition hover:bg-ink hover:text-cream"
-              >
-                Resume ↗
-              </a>
-            </div>
-          </motion.div>
+                <motion.div
+                  animate={{ rotate: [-6, -9, -6] }}
+                  transition={{
+                    duration: 2.6,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                    delay: 1.5,
+                  }}
+                  className="flex flex-col items-start"
+                >
+                  <span className="font-hand pl-1 text-lg leading-none text-[#C17A2E] sm:text-xl">
+                    play my music
+                  </span>
+                  <svg
+                    width="56"
+                    height="46"
+                    viewBox="0 0 56 46"
+                    fill="none"
+                    className="mt-0.5"
+                  >
+                    <motion.path
+                      d="M6 4C12 18 26 32 42 37"
+                      stroke="#C17A2E"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 0.8, delay: 1.1, ease: "easeInOut" }}
+                    />
+                    <motion.path
+                      d="M42 37L32 34M42 37L38 27"
+                      stroke="#C17A2E"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.2, delay: 1.9 }}
+                    />
+                  </svg>
+                </motion.div>
+              </motion.div>
+            </motion.div>
+          </div>
         </div>
       </div>
-
-      <span
-        aria-hidden
-        className="font-display pointer-events-none absolute -bottom-10 right-0 select-none text-[28vw] font-black leading-none text-ink/[0.04]"
-      >
-        SS
-      </span>
 
       <motion.div
         aria-hidden

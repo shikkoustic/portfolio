@@ -1,5 +1,5 @@
 // Real track playback (the user's own licensed audio), analyzed live so the
-// hero's bars are driven by actual FFT data — not a decorative loop.
+// hero's vinyl is driven by actual playback position — not a decorative loop.
 "use client";
 
 import * as Tone from "tone";
@@ -9,11 +9,13 @@ export const TRACK_LABEL = "Hip-Hop Beat 1";
 
 let built = false;
 let building: Promise<void> | null = null;
-let playing = false;
+let active = false;
+let offset = 0; // seconds — authoritative position whenever not active
+let startedAt = 0; // Tone.now() timestamp when the current segment started
 let player: Tone.Player | null = null;
 let analyser: Tone.Analyser | null = null;
 
-async function build() {
+async function ensureBuilt() {
   if (built) return;
   if (building) return building;
   building = (async () => {
@@ -26,30 +28,65 @@ async function build() {
   return building;
 }
 
-export async function startAudio() {
+function duration() {
+  return player?.buffer.duration ?? 0;
+}
+
+function wrap(t: number) {
+  const d = duration();
+  if (!d) return 0;
+  return ((t % d) + d) % d;
+}
+
+export async function play() {
   await Tone.start();
-  await build();
+  await ensureBuilt();
   if (!player) return;
-  player.start();
-  playing = true;
+  const at = wrap(offset);
+  player.start(Tone.now(), at);
+  startedAt = Tone.now();
+  offset = at;
+  active = true;
 }
 
-export function pauseAudio() {
-  player?.stop();
-  playing = false;
+export function pause() {
+  if (!player || !active) return;
+  offset = getOffset();
+  player.stop();
+  active = false;
 }
 
-export async function resumeAudio() {
-  if (!built) {
-    await startAudio();
-    return;
+export async function togglePlay() {
+  if (active) {
+    pause();
+  } else {
+    await play();
   }
-  player?.start();
-  playing = true;
+}
+
+// Scrub to an arbitrary position (seconds). Retriggers playback in place
+// when already playing, so dragging the disc behaves like a turntable.
+export function seek(newOffsetSeconds: number) {
+  const at = wrap(newOffsetSeconds);
+  offset = at;
+  if (active && player) {
+    player.stop();
+    player.start(Tone.now(), at);
+    startedAt = Tone.now();
+  }
+}
+
+export function getOffset() {
+  if (active) return wrap(offset + (Tone.now() - startedAt));
+  return offset;
+}
+
+export function getDuration() {
+  return duration();
 }
 
 export function isPlaying() {
-  return playing;
+  return active;
 }
 
 export function getFftLevels(): Float32Array | null {

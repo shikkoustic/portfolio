@@ -5,7 +5,6 @@ import WaveEdge from "@/components/WaveEdge";
 import Experience from "@/components/Experience";
 import CompetitiveProgramming from "@/components/CompetitiveProgramming";
 import About from "@/components/About";
-import Stack from "@/components/Stack";
 import Footer from "@/components/Footer";
 
 export default function Home() {
@@ -42,7 +41,6 @@ export default function Home() {
         <Experience />
         <CompetitiveProgramming />
         <About />
-        <Stack />
       </main>
       <Footer />
     </>

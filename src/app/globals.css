@@ -36,6 +36,10 @@ html.lenis.lenis-smooth {
   font-family: var(--font-display), sans-serif;
 }
 
+.font-hand {
+  font-family: var(--font-hand), cursive;
+}
+
 /* hairline grain so the cream field isn't flat */
 .grain {
   position: relative;

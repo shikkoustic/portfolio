@@ -1,7 +1,12 @@
 export type Experience = {
   role: string;
   org: string;
-  period: string;
+  /** Boarding-pass style route code, e.g. "ZY 204" */
+  code: string;
+  /** Date joined — the "DEPARTED" field */
+  joined: string;
+  /** Date left, or "Present" if ongoing — the "LANDED"/"LANDS" field */
+  left: string;
   points: string[];
   accent: string;
   logo: string;
@@ -11,7 +16,9 @@ export const experience: Experience[] = [
   {
     role: "Software Development Intern",
     org: "Zyflow Automation",
-    period: "Jun 2026 — Present",
+    code: "ZY 204",
+    joined: "Jun 2026",
+    left: "Present",
     points: [
       "Agentic AI systems — memory, tools, orchestration.",
       "Conversational & voice AI on top of LLMs.",
@@ -22,7 +29,9 @@ export const experience: Experience[] = [
   {
     role: "Finance Team Sub-Head",
     org: "CodeChef Bennett University",
-    period: "Aug 2025 — May 2026",
+    code: "CC 640",
+    joined: "Aug 2025",
+    left: "May 2026",
     points: ["Assisted in 6 events."],
     accent: "#D98A32",
     logo: "/logos/codechef.svg",
@@ -30,7 +39,9 @@ export const experience: Experience[] = [
   {
     role: "Junior Core Member",
     org: "CodeChef Bennett University",
-    period: "Sept 2024 — Aug 2025",
+    code: "CC 091",
+    joined: "Sept 2024",
+    left: "Aug 2025",
     points: ["Assisted in 7 events."],
     accent: "#96702E",
     logo: "/logos/codechef.svg",

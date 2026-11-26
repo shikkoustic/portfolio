@@ -1,55 +1,51 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { TRACK_LABEL, getFftLevels, isPlaying, pauseAudio, resumeAudio, startAudio } from "@/lib/audio";
+import { getOffset, isPlaying, seek, togglePlay } from "@/lib/audio";
 
-const SPIKE_COUNT = 40;
-// Skip the first couple of bins (sub-bass, barely ever moves on a pad loop)
-// and the long silent tail at the top of the spectrum, so the whole ring
-// actually has visible motion instead of a few live spikes and a dead rest.
-const BIN_START = 2;
-const BIN_END = 34;
+// One full platter turn = this many seconds of track. Drives both the idle
+// spin (while playing) and the scrub ratio (while dragging), so spinning
+// the record by hand moves the audio by exactly the amount it would have
+// played during that turn — a real turntable's feel, not a fake one.
+const SECONDS_PER_ROTATION = 2.4;
 
-const SIZE = 180;
-const CENTER = SIZE / 2;
-const BASE_R = 50;
-const MAX_EXTRA = 32;
+const PLATTER_CX = 76;
+const PLATTER_CY = 70;
+const PLATTER_R = 50;
+const ARM_PIVOT = { x: 158, y: 26 };
+const ARM_REST_DEG = -16;
+const ARM_PLAY_DEG = 30;
+
+function angleAt(clientX: number, clientY: number, rect: DOMRect) {
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+}
+
+// Shortest signed delta between two angles, so a fast drag crossing the
+// -180/180 seam doesn't register as a near-full spin the other way.
+function angleDelta(from: number, to: number) {
+  const d = to - from;
+  return ((d + 180) % 360 + 360) % 360 - 180;
+}
 
 export default function MixerPanel() {
-  const lineRefs = useRef<(SVGLineElement | null)[]>([]);
+  const discRef = useRef<SVGGElement | null>(null);
   const rafId = useRef(0);
   const [playing, setPlaying] = useState(false);
-  const started = useRef(false);
+
+  const dragging = useRef(false);
+  const dragRect = useRef<DOMRect | null>(null);
+  const lastAngle = useRef(0);
 
   useEffect(() => {
     function loop() {
-      const fft = getFftLevels();
-      const active = fft && isPlaying();
-      const span = BIN_END - BIN_START;
-
-      for (let i = 0; i < SPIKE_COUNT; i++) {
-        let norm = 0.06;
-        if (active) {
-          // Spikes go around the full circle, but the spectrum only has
-          // `span` usable bins — mirror the second half so bass/mid/treble
-          // each land on two opposite sides of the ring instead of the
-          // whole spectrum being crammed into one semicircle.
-          const half = i < SPIKE_COUNT / 2 ? i : SPIKE_COUNT - 1 - i;
-          const bin = BIN_START + Math.floor((half / (SPIKE_COUNT / 2)) * span);
-          const db = fft![bin] ?? -100;
-          norm = Math.min(1, Math.max(0.06, (db + 72) / 55));
-        }
-        const angle = (i / SPIKE_COUNT) * Math.PI * 2 - Math.PI / 2;
-        const cos = Math.cos(angle);
-        const sin = Math.sin(angle);
-        const r2 = BASE_R + MAX_EXTRA * norm;
-        const el = lineRefs.current[i];
-        if (el) {
-          el.setAttribute("x1", String(CENTER + BASE_R * cos));
-          el.setAttribute("y1", String(CENTER + BASE_R * sin));
-          el.setAttribute("x2", String(CENTER + r2 * cos));
-          el.setAttribute("y2", String(CENTER + r2 * sin));
-        }
+      const deg = ((getOffset() / SECONDS_PER_ROTATION) * 360) % 360;
+      if (discRef.current) {
+        discRef.current.setAttribute(
+          "transform",
+          `rotate(${deg} ${PLATTER_CX} ${PLATTER_CY})`,
+        );
       }
       rafId.current = requestAnimationFrame(loop);
     }
@@ -57,80 +53,154 @@ export default function MixerPanel() {
     return () => cancelAnimationFrame(rafId.current);
   }, []);
 
-  const toggle = async () => {
-    if (playing) {
-      pauseAudio();
-      setPlaying(false);
-      return;
-    }
-    if (!started.current) {
-      started.current = true;
-      await startAudio();
-    } else {
-      resumeAudio();
-    }
-    setPlaying(true);
+  const handleToggle = async () => {
+    await togglePlay();
+    setPlaying(isPlaying());
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<SVGCircleElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRect.current = e.currentTarget.getBoundingClientRect();
+    lastAngle.current = angleAt(e.clientX, e.clientY, dragRect.current);
+    dragging.current = true;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<SVGCircleElement>) => {
+    if (!dragging.current || !dragRect.current) return;
+    const angle = angleAt(e.clientX, e.clientY, dragRect.current);
+    const delta = angleDelta(lastAngle.current, angle);
+    lastAngle.current = angle;
+    seek(getOffset() + (delta / 360) * SECONDS_PER_ROTATION);
+  };
+
+  const endDrag = () => {
+    dragging.current = false;
+    dragRect.current = null;
   };
 
   return (
-    <div className="flex w-full max-w-xl items-center gap-5 rounded-2xl border border-ink/10 bg-ink/[0.03] px-4 py-3 backdrop-blur-sm sm:px-5">
-      <div className="relative h-[108px] w-[108px] shrink-0 sm:h-[128px] sm:w-[128px]">
-        <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="h-full w-full">
-          <circle
-            cx={CENTER}
-            cy={CENTER}
-            r={BASE_R - 10}
-            fill="rgba(12,14,18,0.04)"
-            stroke="rgba(12,14,18,0.12)"
-          />
-          <defs>
-            <linearGradient id="spikeGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#F0B066" />
-              <stop offset="100%" stopColor="#D98A32" />
-            </linearGradient>
-          </defs>
-          {Array.from({ length: SPIKE_COUNT }).map((_, i) => (
-            <line
-              key={i}
-              ref={(el) => {
-                lineRefs.current[i] = el;
-              }}
-              x1={CENTER}
-              y1={CENTER - BASE_R}
-              x2={CENTER}
-              y2={CENTER - BASE_R - 4}
-              stroke="url(#spikeGradient)"
-              strokeWidth={2.5}
-              strokeLinecap="round"
+    <div className="h-[151px] w-[205px] shrink-0 sm:h-[192px] sm:w-[260px]">
+      <svg viewBox="0 0 190 140" className="h-full w-full drop-shadow-md">
+        {/* plinth */}
+        <rect x="1.5" y="1.5" width="187" height="137" rx="16" fill="#1E1A16" />
+        <rect
+          x="1.5"
+          y="1.5"
+          width="187"
+          height="137"
+          rx="16"
+          fill="none"
+          stroke="rgba(255,255,255,0.06)"
+        />
+        <path
+          d="M14 3.5h162"
+          stroke="rgba(255,255,255,0.08)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+        {[[12, 12], [178, 12], [12, 128], [178, 128]].map(([x, y]) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="2.2" fill="rgba(255,255,255,0.1)" />
+        ))}
+
+        {/* platter */}
+        <g ref={discRef}>
+          <circle cx={PLATTER_CX} cy={PLATTER_CY} r={PLATTER_R} fill="#141110" />
+          {[44, 37, 30, 24].map((r) => (
+            <circle
+              key={r}
+              cx={PLATTER_CX}
+              cy={PLATTER_CY}
+              r={r}
+              fill="none"
+              stroke="rgba(255,255,255,0.07)"
+              strokeWidth="1"
             />
           ))}
-        </svg>
-        <button
-          onClick={toggle}
-          aria-label={playing ? "Pause" : "Play"}
-          className="absolute inset-0 m-auto flex h-9 w-9 items-center justify-center rounded-full bg-ink text-cream transition hover:scale-105 sm:h-10 sm:w-10"
-        >
-          {playing ? (
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="currentColor">
-              <rect x="2" y="1" width="4" height="12" rx="1" />
-              <rect x="8" y="1" width="4" height="12" rx="1" />
-            </svg>
-          ) : (
-            <svg width="12" height="12" viewBox="0 0 14 14" fill="currentColor">
-              <path d="M2 1.3v11.4a.8.8 0 0 0 1.22.68l9.1-5.7a.8.8 0 0 0 0-1.36l-9.1-5.7A.8.8 0 0 0 2 1.3Z" />
-            </svg>
-          )}
-        </button>
-      </div>
+          <path
+            d={`M${PLATTER_CX - 30} ${PLATTER_CY - 36}a42 42 0 0 1 56 -6`}
+            stroke="rgba(255,255,255,0.09)"
+            strokeWidth="7"
+            strokeLinecap="round"
+            fill="none"
+          />
+          {/* pressing marks — without these the grooves are perfect
+              concentric circles and spinning them is visually a no-op */}
+          {[18, 95, 172, 251].map((deg) => {
+            const rad = (deg * Math.PI) / 180;
+            return (
+              <line
+                key={deg}
+                x1={PLATTER_CX + 19 * Math.cos(rad)}
+                y1={PLATTER_CY + 19 * Math.sin(rad)}
+                x2={PLATTER_CX + 47 * Math.cos(rad)}
+                y2={PLATTER_CY + 47 * Math.sin(rad)}
+                stroke="rgba(255,255,255,0.1)"
+                strokeWidth="1"
+              />
+            );
+          })}
+          <circle cx={PLATTER_CX} cy={PLATTER_CY} r="17" fill="#C17A2E" />
+          <circle cx={PLATTER_CX} cy={PLATTER_CY} r="17" fill="none" stroke="#141110" strokeWidth="1.5" />
+          <path
+            d={`M${PLATTER_CX} ${PLATTER_CY}l0 -13`}
+            stroke="#A2631F"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <circle cx={PLATTER_CX} cy={PLATTER_CY} r="2.4" fill="#141110" />
+        </g>
 
-      <div className="flex flex-col">
-        <span className="text-[11px] font-bold uppercase tracking-wide text-ink">
-          {TRACK_LABEL}
-        </span>
-        <span className="text-[10px] uppercase tracking-wide text-ink-soft">
-          now playing
-        </span>
-      </div>
+        {/* scrub hit-area (static, doesn't rotate) */}
+        <circle
+          cx={PLATTER_CX}
+          cy={PLATTER_CY}
+          r={PLATTER_R}
+          fill="transparent"
+          className="cursor-grab touch-none active:cursor-grabbing"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+        />
+
+        {/* tonearm */}
+        <g
+          style={{
+            transform: `rotate(${playing ? ARM_PLAY_DEG : ARM_REST_DEG}deg)`,
+            transformOrigin: `${ARM_PIVOT.x}px ${ARM_PIVOT.y}px`,
+            transition: "transform 0.6s cubic-bezier(0.3,0.8,0.3,1)",
+          }}
+        >
+          <ellipse cx={ARM_PIVOT.x + 10} cy={ARM_PIVOT.y + 4} rx="5" ry="4" fill="#2A251F" />
+          <rect x={ARM_PIVOT.x - 3} y={ARM_PIVOT.y} width="6" height="68" rx="3" fill="#D7D1C6" />
+          <rect x={ARM_PIVOT.x - 8} y={ARM_PIVOT.y + 62} width="16" height="10" rx="3" fill="#2A251F" />
+          <circle cx={ARM_PIVOT.x} cy={ARM_PIVOT.y} r="7" fill="#3A332A" />
+          <circle cx={ARM_PIVOT.x} cy={ARM_PIVOT.y} r="2.4" fill="#948A79" />
+        </g>
+
+        {/* play / pause control */}
+        <g
+          role="button"
+          tabIndex={0}
+          aria-label={playing ? "Pause" : "Play"}
+          onClick={handleToggle}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") handleToggle();
+          }}
+          className="cursor-pointer outline-none"
+        >
+          <circle cx="26" cy="112" r="11" fill="#0D0B09" />
+          <circle cx="26" cy="112" r="11" fill="none" stroke="rgba(255,255,255,0.12)" />
+          {playing ? (
+            <g fill="#C17A2E">
+              <rect x="22" y="107" width="2.6" height="10" rx="1" />
+              <rect x="27.4" y="107" width="2.6" height="10" rx="1" />
+            </g>
+          ) : (
+            <path d="M23 107.3v9.4a.8.8 0 0 0 1.22.68l7.5-4.7a.8.8 0 0 0 0-1.36l-7.5-4.7A.8.8 0 0 0 23 107.3Z" fill="#C17A2E" />
+          )}
+        </g>
+      </svg>
     </div>
   );
 }

@@ -4,20 +4,24 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import { experience } from "@/data/experience";
 
-// Keyed by role, not org - two entries now share "CodeChef Bennett
-// University" (Junior Core, then Finance Sub-Head), so org alone isn't a
-// unique key anymore.
-const GRADIENTS: Record<string, string> = {
-  "Software Development Intern": "linear-gradient(115deg, #1E3AA8 0%, #3659E3 55%, #8FC7F2 100%)",
-  "Finance Team Sub-Head": "linear-gradient(115deg, #A8651F 0%, #D98A32 55%, #F2C178 100%)",
-  "Junior Core Member": "linear-gradient(115deg, #5C4019 0%, #96702E 55%, #D1AD71 100%)",
-};
+const COUNTERFOIL_W = 168;
+
+function Barcode({ seed }: { seed: number }) {
+  const bars = Array.from({ length: 22 }, (_, i) => 1 + ((seed * 7 + i * 13) % 4));
+  return (
+    <div className="flex h-7 items-stretch gap-[2px] opacity-80">
+      {bars.map((w, i) => (
+        <span key={i} style={{ width: w }} className="bg-cream/70" />
+      ))}
+    </div>
+  );
+}
 
 export default function Experience() {
   return (
     <section
       id="experience"
-      className="relative flex min-h-screen flex-col justify-center overflow-hidden border-b border-line bg-[#E7EAF4] px-5 py-6 sm:px-10"
+      className="relative flex min-h-screen flex-col justify-center overflow-hidden border-b border-line bg-[#E7EAF4] px-5 py-16 sm:px-10"
     >
       <div
         aria-hidden
@@ -28,65 +32,117 @@ export default function Experience() {
         }}
       />
 
-      <div className="relative mx-auto w-full max-w-4xl">
+      <div className="relative mx-auto w-full max-w-3xl">
         <span className="text-xs uppercase tracking-[0.2em] text-ink-soft">
           ( Experience )
         </span>
         <h2 className="font-display mt-1 text-2xl font-extrabold uppercase tracking-tight text-ink sm:text-3xl">
           Outside the IDE
         </h2>
+        <p className="mt-2 max-w-md text-xs text-ink-soft sm:text-sm">
+          Three boarding passes, three stints away from the editor.
+        </p>
 
-        <div className="relative mt-4 flex flex-col gap-3 border-l border-ink/15 pl-8 sm:mt-5 sm:gap-3.5 sm:pl-10">
-          {experience.map((e, i) => (
-            <motion.div
-              key={e.role}
-              initial={{ opacity: 0, x: -24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.55, delay: i * 0.1 }}
-              className="relative"
-            >
-              <span
-                className="absolute -left-[41px] top-5 h-3.5 w-3.5 rounded-full border-2 sm:-left-[49px]"
-                style={{ background: GRADIENTS[e.role], borderColor: "#E7EAF4" }}
-              />
-
+        <div className="mt-8 flex flex-col gap-7 sm:mt-10 sm:gap-8">
+          {experience.map((e, i) => {
+            const inFlight = e.left === "Present";
+            return (
               <motion.div
-                whileHover={{ y: -4 }}
-                transition={{ duration: 0.25 }}
-                className="flex items-center gap-3 rounded-2xl px-4 py-2 text-cream shadow-[0_20px_45px_-18px_rgba(0,0,0,0.6)] sm:px-5 sm:py-2.5"
-                style={{ background: GRADIENTS[e.role] }}
+                key={e.role}
+                initial={{ opacity: 0, y: 20, rotate: i % 2 === 0 ? -1.1 : 1.1 }}
+                whileInView={{ opacity: 1, y: 0, rotate: i % 2 === 0 ? -1.1 : 1.1 }}
+                viewport={{ once: true, margin: "-100px" }}
+                transition={{ duration: 0.55, delay: i * 0.1 }}
+                whileHover={{ rotate: 0, y: -4 }}
+                className="relative mx-auto w-full max-w-xl"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cream p-1 backdrop-blur-sm sm:h-9 sm:w-9">
-                  <Image
-                    src={e.logo}
-                    alt={e.org}
-                    width={24}
-                    height={24}
-                    className="h-full w-full object-contain"
-                  />
-                </span>
+                <div
+                  className="flex flex-col overflow-hidden rounded-2xl text-cream shadow-[0_24px_50px_-20px_rgba(0,0,0,0.55)] sm:flex-row"
+                  style={{ background: e.accent }}
+                >
+                  {/* main stub */}
+                  <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
+                    <div className="flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.15em] text-cream/70">
+                        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor">
+                          <path d="M9.5 1.5 7 7l-5.3.6a.6.6 0 0 0-.3 1l3.1 2 -1 4.2a.5.5 0 0 0 .8.5l3.7-2.6 3.7 2.6a.5.5 0 0 0 .8-.5l-1-4.2 3.1-2a.6.6 0 0 0-.3-1L11 7 9.5 1.5Z" />
+                        </svg>
+                        {e.code}
+                      </span>
+                      {inFlight && (
+                        <span className="flex items-center gap-1.5 rounded-full bg-cream/15 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-cream">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cream" />
+                          In flight
+                        </span>
+                      )}
+                    </div>
 
-                <div className="min-w-0 flex-1">
-                  <p className="text-[9px] font-bold uppercase tracking-widest text-cream/70 sm:text-[10px]">
-                    {e.period}
-                  </p>
-                  <p className="font-display truncate text-sm font-extrabold sm:text-base">
-                    {e.role}
-                  </p>
-                  <p className="truncate text-[11px] font-semibold text-cream/85 sm:text-xs">
-                    {e.org}
-                  </p>
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cream p-1.5">
+                        <Image
+                          src={e.logo}
+                          alt={e.org}
+                          width={24}
+                          height={24}
+                          className="h-full w-full object-contain"
+                        />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-display truncate text-base font-extrabold sm:text-lg">
+                          {e.role}
+                        </p>
+                        <p className="truncate text-xs font-semibold text-cream/85">
+                          {e.org}
+                        </p>
+                      </div>
+                    </div>
+
+                    <ul className="flex flex-col gap-0.5 text-[11px] leading-relaxed text-cream/80 sm:text-xs">
+                      {e.points.map((pt) => (
+                        <li key={pt}>{pt}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* perforation (desktop: vertical, mobile: horizontal) */}
+                  <div className="relative mx-2 border-t border-dashed border-cream/30 sm:mx-0 sm:border-t-0 sm:border-l" />
+
+                  {/* counterfoil */}
+                  <div className="flex shrink-0 flex-row items-center justify-between gap-4 p-5 sm:w-[168px] sm:flex-col sm:items-stretch sm:justify-center sm:gap-3 sm:p-5">
+                    <div className="flex gap-6 sm:flex-col sm:gap-3">
+                      <div>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-cream/60">
+                          Departed
+                        </p>
+                        <p className="font-display text-sm font-bold">{e.joined}</p>
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-bold uppercase tracking-[0.15em] text-cream/60">
+                          {inFlight ? "Lands" : "Landed"}
+                        </p>
+                        <p className="font-display text-sm font-bold">
+                          {inFlight ? "— — —" : e.left}
+                        </p>
+                      </div>
+                    </div>
+                    <Barcode seed={i + 1} />
+                  </div>
                 </div>
-              </motion.div>
 
-              <ul className="mt-1.5 flex flex-col gap-0.5 text-[11px] text-ink-soft sm:text-xs">
-                {e.points.map((pt) => (
-                  <li key={pt}>{pt}</li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
+                {/* die-cut notches sitting on the perforation seam */}
+                <span
+                  aria-hidden
+                  className="absolute top-0 hidden h-3 w-3 -translate-y-1/2 rounded-full bg-[#E7EAF4] sm:block"
+                  style={{ left: `calc(100% - ${COUNTERFOIL_W}px)` }}
+                />
+                <span
+                  aria-hidden
+                  className="absolute bottom-0 hidden h-3 w-3 translate-y-1/2 rounded-full bg-[#E7EAF4] sm:block"
+                  style={{ left: `calc(100% - ${COUNTERFOIL_W}px)` }}
+                />
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>

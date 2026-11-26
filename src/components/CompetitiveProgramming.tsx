@@ -2,8 +2,7 @@
 
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { cpPlatforms, cpSummary, CPBadgeItem } from "@/data/cp";
-import GithubHeatmap from "./GithubHeatmap";
+import { cpPlatforms, CPBadgeItem } from "@/data/cp";
 
 // Front face: accent blooms top-left → near-black
 const FRONT_GRADIENTS: Record<string, string> = {
@@ -28,9 +27,32 @@ const BACK_GRADIENTS: Record<string, string> = {
 const DEPTH_OVERLAY =
   "radial-gradient(80% 70% at 15% 10%, rgba(255,255,255,0.08) 0%, transparent 55%), radial-gradient(100% 80% at 85% 100%, rgba(0,0,0,0.55) 0%, transparent 60%)";
 
+// Summary tiles: same bloom formula as the three platform cards, but in a
+// neutral pewter tone — reads as "trophy case" rather than muddying three
+// accent colours together.
+const TOTAL_GRADIENT =
+  "radial-gradient(130% 110% at 20% 10%, #565C66 0%, #3A3F4755 32%, #0C0E12 68%)";
+
+const FRONT_DOT_COLORS: Record<string, string> = {
+  LeetCode: "#D98A32",
+  CodeChef: "#8F6CE0",
+  Codeforces: "#4C8A54",
+};
+
+type LiveStats = { rating: number; solved: number; contests: number; rank?: string } | null;
+type LiveResponse = { leetcode: LiveStats; codechef: LiveStats; codeforces: LiveStats };
+
+const LIVE_KEY: Record<string, keyof LiveResponse> = {
+  LeetCode: "leetcode",
+  CodeChef: "codechef",
+  Codeforces: "codeforces",
+};
+
 export default function CompetitiveProgramming() {
-  const [isFlipped, setIsFlipped] = useState(false);
+  const [globalFlip, setGlobalFlip] = useState(false);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [liveLcBadges, setLiveLcBadges] = useState<CPBadgeItem[]>([]);
+  const [live, setLive] = useState<LiveResponse | null>(null);
 
   useEffect(() => {
     fetch("/api/lc-badges")
@@ -38,12 +60,9 @@ export default function CompetitiveProgramming() {
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           const mapped: CPBadgeItem[] = data.map((b) => {
-            const gif = b.medal?.config?.iconGif;
-            const iconUrl = gif
-              ? gif.startsWith("http")
-                ? gif
-                : `https://leetcode.com${gif}`
-              : b.icon?.startsWith("http")
+            // Static icon only — the animated medal GIFs spin at different
+            // speeds/directions per badge and don't agree with each other.
+            const iconUrl = b.icon?.startsWith("http")
               ? b.icon
               : `https://leetcode.com${b.icon}`;
             return {
@@ -59,7 +78,27 @@ export default function CompetitiveProgramming() {
       .catch(() => {
         // Keeps fallback badges from cp.ts
       });
+
+    fetch("/api/cp-stats")
+      .then((r) => r.json())
+      .then((data: LiveResponse) => setLive(data))
+      .catch(() => {
+        // Keeps fallback numbers from cp.ts
+      });
   }, []);
+
+  const liveFor = (name: string): LiveStats =>
+    live ? live[LIVE_KEY[name]] : null;
+
+  const totals = cpPlatforms.reduce(
+    (acc, p) => {
+      const l = liveFor(p.name);
+      acc.solved += l?.solved ?? p.solved;
+      acc.contests += l?.contests ?? p.contests;
+      return acc;
+    },
+    { solved: 0, contests: 0 },
+  );
 
   return (
     <section
@@ -78,33 +117,28 @@ export default function CompetitiveProgramming() {
             </h2>
           </div>
 
-          <div className="flex flex-col items-start gap-2 sm:items-end">
-            <p className="text-sm font-medium text-ink-soft">
-              {cpSummary.totalContests} rated contests across three platforms.
-            </p>
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-ink-soft/70 hidden sm:inline">
-                Hover cards or toggle:
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsFlipped((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream-2 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-ink transition hover:bg-ink hover:text-cream shadow-sm"
-              >
-                <span>{isFlipped ? "Show Ratings" : "Show All Badges"}</span>
-                <span className="text-sm leading-none">↺</span>
-              </button>
-            </div>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-ink-soft/70 hidden sm:inline">
+              Hover a card, or toggle:
+            </span>
+            <button
+              type="button"
+              onClick={() => setGlobalFlip((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink/20 bg-cream-2 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-ink transition hover:bg-ink hover:text-cream shadow-sm"
+            >
+              <span>{globalFlip ? "Show Ratings" : "Show All Badges"}</span>
+              <span className="text-sm leading-none">↺</span>
+            </button>
           </div>
         </div>
 
         {/* 3D Cards Grid with Synchronized Flip & Smooth Hover */}
-        <div
-          className="grid grid-cols-1 gap-5 sm:grid-cols-3"
-          onMouseEnter={() => setIsFlipped(true)}
-          onMouseLeave={() => setIsFlipped(false)}
-        >
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           {cpPlatforms.map((p, i) => {
+            const l = liveFor(p.name);
+            const rating = l?.rating ?? p.rating;
+            const solved = l?.solved ?? p.solved;
+            const isFlipped = globalFlip || hoveredIndex === i;
             const badgesToDisplay =
               p.name === "LeetCode" && liveLcBadges.length > 0
                 ? liveLcBadges.slice(0, 6)
@@ -117,19 +151,21 @@ export default function CompetitiveProgramming() {
                 whileInView={{ opacity: 1, y: 0, rotate: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ duration: 0.55, delay: i * 0.1 }}
-                className="relative min-h-[260px] [perspective:1400px]"
+                onMouseEnter={() => setHoveredIndex(i)}
+                onMouseLeave={() => setHoveredIndex((cur) => (cur === i ? null : cur))}
+                className="relative min-h-[285px] [perspective:1400px]"
               >
                 {/* Smooth 3D rotating container - gradual, elegant flip */}
                 <motion.div
-                  className="relative h-full min-h-[260px] w-full [transform-style:preserve-3d] will-change-transform"
+                  className="relative h-full min-h-[285px] w-full [transform-style:preserve-3d] will-change-transform"
                   animate={{ rotateY: isFlipped ? 180 : 0 }}
                   transition={{
                     duration: 0.85,
                     ease: [0.4, 0, 0.2, 1], // Gradual, physical ease-in-out curve
                   }}
                   tabIndex={0}
-                  onFocus={() => setIsFlipped(true)}
-                  onBlur={() => setIsFlipped(false)}
+                  onFocus={() => setHoveredIndex(i)}
+                  onBlur={() => setHoveredIndex((cur) => (cur === i ? null : cur))}
                   style={{ transformStyle: "preserve-3d" }}
                 >
                   {/* ───────────────── FRONT (Ratings & Stats) ───────────────── */}
@@ -170,13 +206,10 @@ export default function CompetitiveProgramming() {
                       {p.name === "CodeChef" && (
                         <div
                           className="flex items-center gap-1.5 rounded-full border border-cream/25 bg-black/35 px-3 py-1.5 backdrop-blur-md"
-                          title="CodeChef 3★"
+                          title={`CodeChef ${l?.rank ?? p.rank}`}
                         >
                           <span className="font-display text-xs font-black tracking-wide text-[#A07EF0]">
-                            ★★★
-                          </span>
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-cream/80">
-                            Div 2
+                            {l?.rank ?? p.rank}
                           </span>
                         </div>
                       )}
@@ -196,7 +229,7 @@ export default function CompetitiveProgramming() {
 
                     <div className="relative my-auto py-2">
                       <p className="font-display text-5xl font-black leading-none tracking-tight">
-                        {p.rating}
+                        {rating}
                       </p>
                       <p className="mt-2 text-xs font-semibold uppercase tracking-wider text-cream/80">
                         {p.ratingLabel} · {p.rank}
@@ -207,10 +240,10 @@ export default function CompetitiveProgramming() {
                       <div className="flex items-baseline justify-between">
                         <div>
                           <p className="font-display text-2xl font-extrabold leading-tight">
-                            {p.stat}
+                            {solved}
                           </p>
                           <p className="text-[10px] uppercase tracking-wide text-cream/70">
-                            {p.statLabel}
+                            problems solved
                           </p>
                         </div>
                         <span className="rounded-full bg-cream/15 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-cream/80 backdrop-blur-sm">
@@ -236,18 +269,13 @@ export default function CompetitiveProgramming() {
 
                     {/* Back Header */}
                     <div className="relative flex items-center justify-between border-b border-cream/15 pb-2.5">
-                      <div>
-                        <p className="font-display text-base font-extrabold leading-none text-cream">
-                          {p.name === "LeetCode"
-                            ? "Official Badges"
-                            : p.name === "CodeChef"
-                            ? "Official Badges"
-                            : "Profile Accolades"}
-                        </p>
-                        <p className="mt-0.5 text-[10px] uppercase tracking-wider text-cream/60">
-                          Verified on account
-                        </p>
-                      </div>
+                      <p className="font-display text-base font-extrabold leading-none text-cream">
+                        {p.name === "LeetCode"
+                          ? "Official Badges"
+                          : p.name === "CodeChef"
+                          ? "Official Badges"
+                          : "Profile Accolades"}
+                      </p>
                       <span className="rounded-full bg-black/35 px-2.5 py-0.5 text-[11px] font-bold text-cream/80 border border-cream/15">
                         @{p.handle}
                       </span>
@@ -313,22 +341,12 @@ export default function CompetitiveProgramming() {
                               CF
                             </span>
                           </div>
-                          <div>
-                            <p className="font-display text-xl font-extrabold uppercase text-[#8FC7F2]">
-                              Specialist
-                            </p>
-                            <p className="mt-0.5 text-xs text-cream/70">
-                              Peak Rating 1457 · Top Collegiate
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="rounded-full bg-cream/10 px-2.5 py-1 text-[10px] font-medium text-cream/80">
-                              10+ Rated Contests
-                            </span>
-                            <span className="rounded-full bg-cream/10 px-2.5 py-1 text-[10px] font-medium text-cream/80">
-                              Active Solver
-                            </span>
-                          </div>
+                          <p className="font-display text-xl font-extrabold uppercase text-[#8FC7F2]">
+                            Specialist
+                          </p>
+                          <span className="rounded-full bg-cream/10 px-2.5 py-1 text-[10px] font-medium text-cream/80">
+                            {l?.contests ?? p.contests} Rated Contests
+                          </span>
                         </div>
                       )}
                     </div>
@@ -352,15 +370,60 @@ export default function CompetitiveProgramming() {
           })}
         </div>
 
-        {/* GitHub activity heatmap — same section, no extra screen needed */}
+        {/* Combined totals across all three platforms */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5, delay: 0.15 }}
-          className="mt-5 sm:mt-6"
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="mt-5 grid grid-cols-1 gap-5 sm:mt-6 sm:grid-cols-2"
         >
-          <GithubHeatmap />
+          <div
+            className="rounded-[24px] p-5 text-cream shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] sm:p-6"
+            style={{ background: TOTAL_GRADIENT }}
+          >
+            <div className="flex items-center gap-1.5">
+              {Object.values(FRONT_DOT_COLORS).map((color) => (
+                <span
+                  key={color}
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ background: color }}
+                />
+              ))}
+              <span className="ml-1 text-[10px] font-bold uppercase tracking-[0.15em] text-cream/70">
+                Combined
+              </span>
+            </div>
+            <p className="font-display mt-2 text-4xl font-black tracking-tight sm:text-5xl">
+              {totals.solved}
+            </p>
+            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-cream/70">
+              Problems solved across LeetCode, CodeChef &amp; Codeforces
+            </p>
+          </div>
+          <div
+            className="rounded-[24px] p-5 text-cream shadow-[0_24px_60px_-20px_rgba(0,0,0,0.5)] sm:p-6"
+            style={{ background: TOTAL_GRADIENT }}
+          >
+            <div className="flex items-center gap-1.5">
+              {Object.values(FRONT_DOT_COLORS).map((color) => (
+                <span
+                  key={color}
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ background: color }}
+                />
+              ))}
+              <span className="ml-1 text-[10px] font-bold uppercase tracking-[0.15em] text-cream/70">
+                Combined
+              </span>
+            </div>
+            <p className="font-display mt-2 text-4xl font-black tracking-tight sm:text-5xl">
+              {totals.contests}
+            </p>
+            <p className="mt-1.5 text-xs font-semibold uppercase tracking-wider text-cream/70">
+              Rated contests across three platforms
+            </p>
+          </div>
         </motion.div>
       </div>
     </section>

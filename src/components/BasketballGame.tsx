@@ -202,9 +202,25 @@ export default function BasketballGame() {
         className="relative overflow-hidden rounded-2xl border border-line bg-gradient-to-b from-cream-2 to-cream"
         style={{ width: W, maxWidth: "100%", height: H }}
       >
+        {/* stadium-light glow behind the hoop */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute"
+          style={{
+            left: RIM_X - 70,
+            top: H - RIM_Y - 90,
+            width: 220,
+            height: 200,
+            background:
+              "radial-gradient(closest-side, rgba(217,138,50,0.16) 0%, transparent 72%)",
+          }}
+        />
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} className="absolute inset-0">
           {/* floor */}
           <line x1={0} y1={H - 2} x2={W} y2={H - 2} stroke="#D9D5C8" strokeWidth="2" />
+          {/* floor shadows */}
+          <ellipse cx={POLE_X} cy={H - 2} rx="20" ry="3" fill="#15130F" opacity="0.1" />
+          <ellipse cx={LAUNCH_X} cy={H - 2} rx="14" ry="2.5" fill="#15130F" opacity="0.08" />
           {/* pole */}
           <line
             x1={POLE_X}
@@ -215,7 +231,37 @@ export default function BasketballGame() {
             strokeWidth="4"
             strokeLinecap="round"
           />
+          {/* backboard, seen edge-on as a short glass sliver just behind the rim */}
+          <line
+            x1={RIM_BACK_X + 4}
+            y1={H - RIM_Y - 44}
+            x2={RIM_BACK_X + 4}
+            y2={H - RIM_Y + 6}
+            stroke="#8FC7F2"
+            strokeWidth="5"
+            strokeLinecap="round"
+            opacity="0.55"
+          />
+          <line
+            x1={RIM_BACK_X + 4}
+            y1={H - RIM_Y - 44}
+            x2={RIM_BACK_X + 4}
+            y2={H - RIM_Y + 6}
+            stroke="#ffffff"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.5"
+          />
           {/* rim, seen edge-on */}
+          <line
+            x1={RIM_X - 2}
+            y1={H - RIM_Y}
+            x2={RIM_BACK_X}
+            y2={H - RIM_Y}
+            stroke="#A8651F"
+            strokeWidth="5.5"
+            strokeLinecap="round"
+          />
           <line
             x1={RIM_X - 2}
             y1={H - RIM_Y}
