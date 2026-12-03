@@ -9,7 +9,7 @@ export default function Hero() {
   return (
     <section
       id="top"
-      className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#E7EAF4] px-5 pb-20 pt-24 text-ink sm:px-10 sm:pt-20"
+      className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-gradient-to-br from-[#E4EEFF] via-[#DCEAFF] to-[#CFE1FF] px-5 pb-20 pt-24 text-ink sm:px-10 sm:pt-20"
     >
       <Aurora />
       <HeroScatter />
@@ -71,7 +71,7 @@ export default function Hero() {
                   }}
                   className="flex flex-col items-start"
                 >
-                  <span className="font-hand pl-1 text-lg leading-none text-[#C17A2E] sm:text-xl">
+                  <span className="font-hand pl-1 text-lg leading-none text-[#2563EB] sm:text-xl">
                     play my music
                   </span>
                   <svg
@@ -83,7 +83,7 @@ export default function Hero() {
                   >
                     <motion.path
                       d="M6 4C12 18 26 32 42 37"
-                      stroke="#C17A2E"
+                      stroke="#2563EB"
                       strokeWidth="2"
                       strokeLinecap="round"
                       initial={{ pathLength: 0 }}
@@ -92,7 +92,7 @@ export default function Hero() {
                     />
                     <motion.path
                       d="M42 37L32 34M42 37L38 27"
-                      stroke="#C17A2E"
+                      stroke="#2563EB"
                       strokeWidth="2"
                       strokeLinecap="round"
                       strokeLinejoin="round"

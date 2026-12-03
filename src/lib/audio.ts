@@ -14,6 +14,19 @@ let offset = 0; // seconds — authoritative position whenever not active
 let startedAt = 0; // Tone.now() timestamp when the current segment started
 let player: Tone.Player | null = null;
 let analyser: Tone.Analyser | null = null;
+const listeners = new Set<(playing: boolean) => void>();
+
+function notifyListeners() {
+  for (const cb of listeners) cb(active);
+}
+
+export function subscribePlayback(cb: (playing: boolean) => void): () => void {
+  listeners.add(cb);
+  cb(active);
+  return () => {
+    listeners.delete(cb);
+  };
+}
 
 async function ensureBuilt() {
   if (built) return;
@@ -47,6 +60,7 @@ export async function play() {
   startedAt = Tone.now();
   offset = at;
   active = true;
+  notifyListeners();
 }
 
 export function pause() {
@@ -54,6 +68,7 @@ export function pause() {
   offset = getOffset();
   player.stop();
   active = false;
+  notifyListeners();
 }
 
 export async function togglePlay() {

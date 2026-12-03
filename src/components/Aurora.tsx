@@ -3,10 +3,10 @@
 import { motion } from "framer-motion";
 
 const BLOBS = [
-  { color: "#3659E3", size: 520, x: "10%", y: "-10%", dur: 22 },
-  { color: "#7B5CE0", size: 420, x: "70%", y: "0%", dur: 26 },
-  { color: "#D98A32", size: 460, x: "40%", y: "55%", dur: 20 },
-  { color: "#1E9BB0", size: 380, x: "85%", y: "60%", dur: 24 },
+  { color: "rgba(37, 99, 235, 0.28)", size: 780, x: "-4%", y: "-22%", dur: 22 },
+  { color: "rgba(2, 132, 199, 0.26)", size: 680, x: "58%", y: "-16%", dur: 26 },
+  { color: "rgba(56, 189, 248, 0.24)", size: 640, x: "30%", y: "42%", dur: 20 },
+  { color: "rgba(29, 78, 216, 0.24)", size: 600, x: "72%", y: "48%", dur: 24 },
 ];
 
 export default function Aurora() {
@@ -15,19 +15,17 @@ export default function Aurora() {
       {BLOBS.map((b, i) => (
         <motion.div
           key={i}
-          className="absolute rounded-full"
+          className="absolute rounded-full will-change-transform"
           style={{
             left: b.x,
             top: b.y,
             width: b.size,
             height: b.size,
-            background: b.color,
-            opacity: 0.3,
-            filter: "blur(105px)",
+            background: `radial-gradient(closest-side, ${b.color} 0%, transparent 72%)`,
           }}
           animate={{
-            x: [0, 40, -30, 0],
-            y: [0, -30, 20, 0],
+            x: [0, 36, -24, 0],
+            y: [0, -24, 18, 0],
           }}
           transition={{
             repeat: Infinity,
@@ -36,7 +34,7 @@ export default function Aurora() {
           }}
         />
       ))}
-      <div className="absolute inset-0 bg-[#E7EAF4]/50" />
+      <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-transparent to-[#CFE2FF]/35" />
     </div>
   );
 }

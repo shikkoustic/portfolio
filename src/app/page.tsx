@@ -5,6 +5,7 @@ import WaveEdge from "@/components/WaveEdge";
 import Experience from "@/components/Experience";
 import CompetitiveProgramming from "@/components/CompetitiveProgramming";
 import About from "@/components/About";
+import Stack from "@/components/Stack";
 import Footer from "@/components/Footer";
 
 export default function Home() {
@@ -30,7 +31,7 @@ export default function Home() {
               className="pointer-events-none absolute bottom-full left-0 right-0 w-full overflow-hidden select-none"
               style={{ height: 240, marginBottom: -1 }}
             >
-              <WaveEdge fill="#F3F2ED" />
+              <WaveEdge fill="#F8FAFD" />
             </div>
 
             <Work />
@@ -41,6 +42,7 @@ export default function Home() {
         <Experience />
         <CompetitiveProgramming />
         <About />
+        <Stack />
       </main>
       <Footer />
     </>

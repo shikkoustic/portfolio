@@ -26,9 +26,9 @@ function Icon({ id }: { id: string }) {
         <svg viewBox="0 0 64 48" fill="none">
           <defs><Shadow id={id} /></defs>
           <g filter={`url(#drop-${id})`}>
-            <rect x="4" y="8" width="56" height="32" rx="6" fill="#201B16" />
-            <rect x="4" y="8" width="56" height="10" rx="6" fill="#322A22" />
-            <rect x="7" y="24" width="50" height="13" rx="3" fill="#15130F" />
+            <rect x="4" y="8" width="56" height="32" rx="6" fill="#0F172A" />
+            <rect x="4" y="8" width="56" height="10" rx="6" fill="#1E293B" />
+            <rect x="7" y="24" width="50" height="13" rx="3" fill="#09111E" />
             {[0, 1].map((row) =>
               [0, 1, 2, 3, 4, 5, 6].map((col) => (
                 <rect
@@ -38,11 +38,11 @@ function Icon({ id }: { id: string }) {
                   width="5.2"
                   height="4"
                   rx="1"
-                  fill="#E8A552"
+                  fill="#60A5FA"
                 />
               )),
             )}
-            <rect x="14" y="38" width="36" height="4.5" rx="2.2" fill="#C17A2E" />
+            <rect x="14" y="38" width="36" height="4.5" rx="2.2" fill="#2563EB" />
           </g>
         </svg>
       );
@@ -51,11 +51,11 @@ function Icon({ id }: { id: string }) {
         <svg viewBox="0 0 64 50" fill="none">
           <defs><Shadow id={id} /></defs>
           <g filter={`url(#drop-${id})`}>
-            <path d="M32 10c-6-4-17-5-23-2v33c6-3 17-2 23 2Z" fill="#2A4FD6" />
-            <path d="M32 10c6-4 17-5 23-2v33c-6-3-17-2-23 2Z" fill="#4A64E8" />
-            <path d="M12 13c5-1 12-1 17 1.5M12 21c5-1 12-1 17 1.5M12 29c5-1 12-1 17 1.5" stroke="#15130F" strokeOpacity="0.2" strokeWidth="1.2" strokeLinecap="round" />
-            <path d="M32 10v33" stroke="#15130F" strokeWidth="1.6" />
-            <rect x="29.5" y="10" width="3" height="18" fill="#F0B066" />
+            <path d="M32 10c-6-4-17-5-23-2v33c6-3 17-2 23 2Z" fill="#1D4ED8" />
+            <path d="M32 10c6-4 17-5 23-2v33c-6-3-17-2-23 2Z" fill="#3B82F6" />
+            <path d="M12 13c5-1 12-1 17 1.5M12 21c5-1 12-1 17 1.5M12 29c5-1 12-1 17 1.5" stroke="#0B1220" strokeOpacity="0.2" strokeWidth="1.2" strokeLinecap="round" />
+            <path d="M32 10v33" stroke="#0B1220" strokeWidth="1.6" />
+            <rect x="29.5" y="10" width="3" height="18" fill="#93C5FD" />
           </g>
         </svg>
       );

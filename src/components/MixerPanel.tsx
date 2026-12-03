@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { getOffset, isPlaying, seek, togglePlay } from "@/lib/audio";
+import { getOffset, seek, subscribePlayback, togglePlay } from "@/lib/audio";
 
 // One full platter turn = this many seconds of track. Drives both the idle
 // spin (while playing) and the scrub ratio (while dragging), so spinning
@@ -39,6 +39,7 @@ export default function MixerPanel() {
   const lastAngle = useRef(0);
 
   useEffect(() => {
+    const unsub = subscribePlayback(setPlaying);
     function loop() {
       const deg = ((getOffset() / SECONDS_PER_ROTATION) * 360) % 360;
       if (discRef.current) {
@@ -50,12 +51,14 @@ export default function MixerPanel() {
       rafId.current = requestAnimationFrame(loop);
     }
     rafId.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafId.current);
+    return () => {
+      unsub();
+      cancelAnimationFrame(rafId.current);
+    };
   }, []);
 
   const handleToggle = async () => {
     await togglePlay();
-    setPlaying(isPlaying());
   };
 
   const handlePointerDown = (e: React.PointerEvent<SVGCircleElement>) => {

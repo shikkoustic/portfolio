@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --cream: #F3F2ED;
-  --cream-2: #E9E6DC;
-  --ink: #0C0E12;
-  --ink-soft: #565C66;
-  --line: #D9D5C8;
+  --cream: #F8FAFD;
+  --cream-2: #ECF3FF;
+  --ink: #0A1628;
+  --ink-soft: #475569;
+  --line: #D7E3F4;
 }
 
 @theme inline {
@@ -38,6 +38,10 @@ html.lenis.lenis-smooth {
 
 .font-hand {
   font-family: var(--font-hand), cursive;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial), Georgia, serif;
 }
 
 /* hairline grain so the cream field isn't flat */
@@ -88,6 +92,27 @@ html.lenis.lenis-smooth {
 }
 .net-flutter {
   animation: netFlutter 0.55s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+/* Smooth GPU-composited magazine page rendering */
+.stf__parent {
+  contain: layout style;
+}
+.stf__block {
+  transform: translate3d(0, 0, 0);
+}
+.stf__item {
+  will-change: transform, clip-path;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout style paint;
+}
+.stf__outerShadow,
+.stf__innerShadow,
+.stf__hardShadow,
+.stf__hardInnerShadow {
+  will-change: transform, clip-path, opacity;
+  pointer-events: none;
 }
 
 ::selection {

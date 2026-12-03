@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, Inter, Caveat } from "next/font/google";
+import { Archivo, Inter, Caveat, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import SmoothScroll from "@/components/SmoothScroll";
 
@@ -21,6 +21,12 @@ const caveat = Caveat({
   weight: ["600"],
 });
 
+const playfair = Playfair_Display({
+  variable: "--font-editorial",
+  subsets: ["latin"],
+  weight: ["700", "800", "900"],
+});
+
 export const metadata: Metadata = {
   title: "Shikhar Srivastava — Builder",
   description:
@@ -35,7 +41,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${archivo.variable} ${inter.variable} ${caveat.variable} h-full antialiased`}
+      className={`${archivo.variable} ${inter.variable} ${caveat.variable} ${playfair.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-cream text-ink">
         <SmoothScroll />
